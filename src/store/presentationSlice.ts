@@ -11,6 +11,7 @@ import {
   editPosition,
   editDimensions,
   editSlideBackground,
+  isImage,
 } from "../Modules/Slide";
 
 import {
@@ -149,6 +150,8 @@ const presentationSlice = createSlice({
             adjustedNewPosition,
         );
 
+        state.presentation.currentSlide = adjustedNewPosition;
+
         addConsoleEntryInternal(
             state,
             `Слайд перемещен с позиции ${currentIndex + 1} на позицию ${adjustedNewPosition + 1}`,
@@ -163,7 +166,8 @@ const presentationSlice = createSlice({
     ) => {
       const { slideIds, newPosition } = action.payload;
 
-      if (slideIds.length === 0) return;
+      if (slideIds.length === 0)
+        return;
 
       const selectedSlides = state.presentation.slides.filter(slide =>
           slideIds.includes(slide.id)
@@ -175,16 +179,16 @@ const presentationSlice = createSlice({
 
       const adjustedPosition = Math.max(0, Math.min(newPosition, remainingSlides.length));
 
+      const currentSlideId = state.presentation.slides[state.presentation.currentSlide].id
+
       state.presentation.slides = [
         ...remainingSlides.slice(0, adjustedPosition),
         ...selectedSlides,
         ...remainingSlides.slice(adjustedPosition)
       ];
 
-      const currentSlideId = state.presentation.slides[state.presentation.currentSlide]?.id;
-      if (currentSlideId && slideIds.includes(currentSlideId)) {
-        state.presentation.currentSlide = adjustedPosition + slideIds.indexOf(currentSlideId);
-      }
+      state.presentation.currentSlide = state.presentation.slides.findIndex(slide =>
+          slide.id === currentSlideId)
 
       addConsoleEntryInternal(
           state,
@@ -271,24 +275,19 @@ const presentationSlice = createSlice({
           slideIndex?: number;
         }>,
     ) => {
-      const slideIndex =
-          action.payload.slideIndex ?? state.presentation.currentSlide;
-      if (slideIndex >= 0 && slideIndex < state.presentation.slides.length) {
-        const slide = state.presentation.slides[slideIndex];
-        const object = slide.objects.find(
+      const slideIndex = state.presentation.currentSlide;
+      const slide = state.presentation.slides[slideIndex];
+      const object = slide.objects.find(
+          (obj) => obj.id === action.payload.objectId,
+      );
+
+      if (object) {
+        const updatedObject = editPosition(object, action.payload.coordinates);
+        const objectIndex = slide.objects.findIndex(
             (obj) => obj.id === action.payload.objectId,
         );
-
-        if (object) {
-          const updatedObject = editPosition(object, action.payload.coordinates);
-          const objectIndex = slide.objects.findIndex(
-              (obj) => obj.id === action.payload.objectId,
-          );
-          if (objectIndex !== -1) {
-            state.presentation.slides[slideIndex].objects[objectIndex] =
-                updatedObject;
-          }
-        }
+        state.presentation.slides[slideIndex].objects[objectIndex] =
+            updatedObject;
       }
     },
 
@@ -300,24 +299,19 @@ const presentationSlice = createSlice({
           slideIndex?: number;
         }>,
     ) => {
-      const slideIndex =
-          action.payload.slideIndex ?? state.presentation.currentSlide;
-      if (slideIndex >= 0 && slideIndex < state.presentation.slides.length) {
-        const slide = state.presentation.slides[slideIndex];
-        const object = slide.objects.find(
+      const slideIndex = state.presentation.currentSlide;
+      const slide = state.presentation.slides[slideIndex];
+      const object = slide.objects.find(
+          (obj) => obj.id === action.payload.objectId,
+      );
+
+      if (object) {
+        const updatedObject = editDimensions(object, action.payload.size);
+        const objectIndex = slide.objects.findIndex(
             (obj) => obj.id === action.payload.objectId,
         );
-
-        if (object) {
-          const updatedObject = editDimensions(object, action.payload.size);
-          const objectIndex = slide.objects.findIndex(
-              (obj) => obj.id === action.payload.objectId,
-          );
-          if (objectIndex !== -1) {
-            state.presentation.slides[slideIndex].objects[objectIndex] =
-                updatedObject;
-          }
-        }
+        state.presentation.slides[slideIndex].objects[objectIndex] =
+            updatedObject;
       }
     },
 
@@ -325,21 +319,18 @@ const presentationSlice = createSlice({
         state,
         action: PayloadAction<{ background: Background; slideIndex?: number }>,
     ) => {
-      const slideIndex =
-          action.payload.slideIndex ?? state.presentation.currentSlide;
-      if (slideIndex >= 0 && slideIndex < state.presentation.slides.length) {
-        const slide = state.presentation.slides[slideIndex];
-        state.presentation.slides[slideIndex] = editSlideBackground(
-            slide,
-            action.payload.background,
-        );
+      const slideIndex = state.presentation.currentSlide;
+      const slide = state.presentation.slides[slideIndex];
+      state.presentation.slides[slideIndex] = editSlideBackground(
+          slide,
+          action.payload.background,
+      );
 
-        addConsoleEntryInternal(
-            state,
-            `Фон слайда ${slideIndex + 1} изменен`,
-            "event",
-        );
-      }
+      addConsoleEntryInternal(
+          state,
+          `Фон слайда ${slideIndex + 1} изменен`,
+          "event",
+      );
     },
 
     selectObject: (
@@ -367,11 +358,9 @@ const presentationSlice = createSlice({
         const object = slide.objects.find((obj) => obj.id === objectId);
         if (object) {
           const bgColor =
-              "type" in object
+              isImage(object)
                   ? "#3498db"
-                  : "fontColor" in object
-                      ? object.fontColor
-                      : "#ffffff";
+                  : object.fontColor
           addConsoleEntryInternal(
               state,
               `Выбран объект: ID=${objectId}, Тип=${"type" in object ? "Изображение" : "Текст"}, Цвет фона=${bgColor}`,
