@@ -59,11 +59,7 @@ export function addObjectToSlide(slide: Slide, object: Image | Paragraph): Slide
   };
 }
 
-export function removeObjectFromSlide(slide: Slide, position: number): Slide {
-  if (position >= slide.objects.length || position < 0) {
-    return slide;
-  }
-  const reqId = slide.objects[position].id;
+export function removeObjectFromSlide(slide: Slide, reqId: string): Slide {
   return {
     ...slide,
     objects: slide.objects.filter((obj) => obj.id !== reqId),

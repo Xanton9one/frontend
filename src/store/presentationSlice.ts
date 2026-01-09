@@ -219,52 +219,41 @@ const presentationSlice = createSlice({
         state,
         action: PayloadAction<{ object: Image | Paragraph; slideIndex?: number }>,
     ) => {
-      const slideIndex =
-          action.payload.slideIndex ?? state.presentation.currentSlide;
-      if (slideIndex >= 0 && slideIndex < state.presentation.slides.length) {
-        const slide = state.presentation.slides[slideIndex];
-        state.presentation.slides[slideIndex] = addObjectToSlide(
-            slide,
-            action.payload.object,
-        );
+      const slideIndex = state.presentation.currentSlide;
+      const slide = state.presentation.slides[slideIndex];
+      state.presentation.slides[slideIndex] = addObjectToSlide(
+          slide,
+          action.payload.object,
+      );
 
-        addConsoleEntryInternal(
-            state,
-            `Добавлен объект: ID=${action.payload.object.id}, Тип=${"type" in action.payload.object ? "Изображение" : "Текст"}`,
-            "event",
-        );
-      }
+      addConsoleEntryInternal(
+          state,
+          `Добавлен объект: ID=${action.payload.object.id}, Тип=${"type" in action.payload.object ? "Изображение" : "Текст"}`,
+          "event",
+      );
     },
 
     removeObject: (
         state,
         action: PayloadAction<{ objectId: string; slideIndex?: number }>,
     ) => {
-      const slideIndex =
-          action.payload.slideIndex ?? state.presentation.currentSlide;
-      if (slideIndex >= 0 && slideIndex < state.presentation.slides.length) {
-        const slide = state.presentation.slides[slideIndex];
-        const objectIndex = slide.objects.findIndex(
-            (obj) => obj.id === action.payload.objectId,
-        );
+      const slideIndex = state.presentation.currentSlide;
+      const slide = state.presentation.slides[slideIndex];
 
-        if (objectIndex !== -1) {
-          state.presentation.slides[slideIndex] = removeObjectFromSlide(
-              slide,
-              objectIndex,
-          );
+      state.presentation.slides[slideIndex] = removeObjectFromSlide(
+          slide,
+          action.payload.objectId,
+      );
 
-          if (state.selectedObjectId === action.payload.objectId) {
-            state.selectedObjectId = null;
-          }
-
-          addConsoleEntryInternal(
-              state,
-              `Удален объект: ID=${action.payload.objectId}`,
-              "info",
-          );
-        }
+      if (state.selectedObjectId === action.payload.objectId) {
+        state.selectedObjectId = null;
       }
+
+      addConsoleEntryInternal(
+          state,
+          `Удален объект: ID=${action.payload.objectId}`,
+          "info",
+      );
     },
 
     updateObjectPosition: (
