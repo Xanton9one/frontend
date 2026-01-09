@@ -33,9 +33,9 @@ const Workspace: React.FC = () => {
 
     if (target.classList.contains('resize-handle')) {
       setIsResizing(true);
+      setIsResizingObject(true);
       setResizingObjectId(objectId);
       setResizeCorner(target.dataset.corner || null);
-      setIsResizingObject(true);
 
       const object = currentSlide.objects.find(obj => obj.id === objectId);
       if (object) {

@@ -11,7 +11,6 @@ import {
   editPosition,
   editDimensions,
   editSlideBackground,
-  isImage,
 } from "../Modules/Slide";
 
 import {
@@ -346,13 +345,9 @@ const presentationSlice = createSlice({
             state.presentation.slides[state.presentation.currentSlide];
         const object = slide.objects.find((obj) => obj.id === objectId);
         if (object) {
-          const bgColor =
-              isImage(object)
-                  ? "#3498db"
-                  : object.fontColor
           addConsoleEntryInternal(
               state,
-              `Выбран объект: ID=${objectId}, Тип=${"type" in object ? "Изображение" : "Текст"}, Цвет фона=${bgColor}`,
+              `Выбран объект: ID=${objectId}, Тип=${"type" in object ? "Изображение" : "Текст"}`,
               "info",
           );
         }
