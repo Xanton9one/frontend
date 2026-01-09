@@ -16,7 +16,7 @@ import {
 import {
   type Presentation,
   renamePresentation as renamePresentationFunc,
-  addSlides,
+  addSlide as addSlideFunc,
   moveSlide as moveSlideFunc,
   removeSlide as removeSlideFunc,
 } from "../Modules/Presentation";
@@ -75,6 +75,7 @@ const presentationSlice = createSlice({
 
     renamePresentation: (state, action: PayloadAction<string>) => {
       state.presentation = renamePresentationFunc(state.presentation, action.payload);
+
       addConsoleEntryInternal(
           state,
           `Название презентации изменено на: "${action.payload}"`,
@@ -86,7 +87,7 @@ const presentationSlice = createSlice({
         state,
         action: PayloadAction<{ slide?: Slide; position?: number }>,
     ) => {
-      const { slide, position = state.presentation.slides.length } =
+      const { slide } =
           action.payload;
       const newSlide: Slide = slide || {
         id: `slide-${state.idCounter}`,
@@ -96,7 +97,7 @@ const presentationSlice = createSlice({
       };
       state.idCounter = state.idCounter + 1;
 
-      state.presentation = addSlides(state.presentation, position, [newSlide]);
+      state.presentation = addSlideFunc(state.presentation, newSlide);
 
       addConsoleEntryInternal(
           state,

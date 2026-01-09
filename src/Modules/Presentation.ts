@@ -24,10 +24,9 @@ export function renamePresentation(
   };
 }
 
-export function addSlides(
+export function addSlide(
   presentation: Presentation,
-  position: number,
-  slides: Slide[],
+  slide: Slide,
 ): Presentation {
   const newPresentation: Presentation = {
     ...presentation,
@@ -36,53 +35,25 @@ export function addSlides(
       slides: [...presentation.selection.slides],
     },
   };
-  if (position >= 0 && position < newPresentation.slides.length) {
-    newPresentation.slides.splice(position, 0, ...slides);
-  } else if (position >= presentation.slides.length) {
-    newPresentation.slides.splice(presentation.slides.length, 0, ...slides);
-  }
+  newPresentation.slides.push(slide);
+
   return newPresentation;
 }
 
-// export function moveSlide(
-//   presentation: Presentation,
-//   position: number,
-//   newPosition: number,
-// ): Presentation {
-//   if (
-//     position === newPosition ||
-//     newPosition < 0 ||
-//     position < 0 ||
-//     position >= presentation.slides.length
-//   )
-//     return presentation;
-//   const newPresentation: Presentation = {
-//     ...presentation,
-//     slides: [...presentation.slides],
-//     selection: {
-//       slides: [...presentation.selection.slides],
-//     },
-//   };
-//   if (newPosition < presentation.slides.length) {
-//     newPresentation.slides.splice(
-//       newPosition,
-//       0,
-//       newPresentation.slides[position],
-//     );
-//   } else {
-//     newPresentation.slides.splice(
-//       presentation.slides.length,
-//       0,
-//       newPresentation.slides[position],
-//     );
-//   }
-//   if (newPosition > position) {
-//     newPresentation.slides.splice(position, 1);
-//   } else if (newPosition < position) {
-//     newPresentation.slides.splice(position + 1, 1);
-//   }
-//   return newPresentation;
-// }
+export function removeSlide(
+    presentation: Presentation,
+    slideId: string,
+): Presentation {
+  const slideIndex = presentation.slides.findIndex((s) => s.id === slideId);
+  if (slideIndex === -1) return presentation;
+  return {
+    ...presentation,
+    slides: presentation.slides.filter((s) => s.id !== slideId),
+    selection: {
+      slides: presentation.selection.slides.filter((id) => id !== slideId),
+    },
+  };
+}
 
 export function moveSlide(
     presentation: Presentation,
@@ -116,19 +87,4 @@ export function moveSlide(
   }
 
   return newPresentation;
-}
-
-export function removeSlide(
-  presentation: Presentation,
-  slideId: string,
-): Presentation {
-  const slideIndex = presentation.slides.findIndex((s) => s.id === slideId);
-  if (slideIndex === -1) return presentation;
-  return {
-    ...presentation,
-    slides: presentation.slides.filter((s) => s.id !== slideId),
-    selection: {
-      slides: presentation.selection.slides.filter((id) => id !== slideId),
-    },
-  };
 }
