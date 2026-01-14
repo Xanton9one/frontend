@@ -80,7 +80,6 @@ const CanvasObject: React.FC<CanvasObjectProps> = ({
                   border: '2px solid white',
                   borderRadius: '50%',
                   cursor: `${handle.corner}-resize`,
-                  zIndex: 101,
                 }}
             />
         ))}

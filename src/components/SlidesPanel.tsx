@@ -1,6 +1,7 @@
-import React, { useState, useRef } from "react";
+import React, {useRef, useState} from "react";
 import SlidePreview from "./SlidePreview";
 import { usePresentation } from "../hooks/usePresentation";
+import { useSlideDragAndDrop } from "../hooks/useSlideDragAndDrop";
 
 const SlidesPanel: React.FC = () => {
   const {
@@ -17,125 +18,26 @@ const SlidesPanel: React.FC = () => {
     addConsoleEntry
   } = usePresentation();
 
-  const [draggedSlideId, setDraggedSlideId] = useState<string | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const slidesListRef = useRef<HTMLDivElement>(null);
 
-  const handleSlideDragLeave = () => {
-    setDragOverIndex(null);
-  };
+  const {
+    startSlideDrag,
+    handleSlideDragOver,
+    handleSlideDrop,
+    endSlideDrag,
+    handleSlideDragLeave,
+    draggedSlideId,
+    dragOverIndex
+  } = useSlideDragAndDrop({
+    selectedSlides,
+    slides,
+    moveSlide,
+    moveMultipleSlides,
+    setIsDraggingSlide,
+    addConsoleEntry
+  });
 
-  const handleSlideDragStart = (e: React.DragEvent, slideId: string, index: number) => {
-    const selectedIds = selectedSlides.length > 0 ? selectedSlides : [slideId];
-
-    e.dataTransfer.setData('text/plain', JSON.stringify(selectedIds));
-    e.dataTransfer.setData('application/slide-index', index.toString());
-    e.dataTransfer.setData('application/multiple', (selectedIds.length > 1).toString());
-
-    setDraggedSlideId(slideId);
-    setIsDraggingSlide(true);
-    e.dataTransfer.effectAllowed = 'move';
-
-    document.querySelectorAll('.slide-preview-item').forEach((elem) => {
-      const slideIdAttr = elem.getAttribute('data-slide-id');
-      if (slideIdAttr && selectedIds.includes(slideIdAttr)) {
-        (elem.parentElement as HTMLElement).style.opacity = '0.7';
-      }
-    });
-
-    selectedIds.forEach(id => {
-      const element = document.querySelector(`[data-slide-id="${id}"]`);
-      if (element) {
-        element.classList.add('dragging-multiple');
-      }
-    });
-  };
-
-  const handleSlideDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-
-    if (dragOverIndex !== index) {
-      setDragOverIndex(index);
-    }
-  };
-
-  const handleSlideDrop = (e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault();
-
-    const draggedSlideIdsStr = e.dataTransfer.getData('text/plain');
-    const isMultiple = e.dataTransfer.getData('application/multiple') === 'true';
-
-    if (!draggedSlideIdsStr) return;
-
-    const draggedSlideIds: string[] = JSON.parse(draggedSlideIdsStr) as string[];
-
-    document.querySelectorAll('.slide-preview-item').forEach((el) => {
-      (el.parentElement as HTMLElement).style.opacity = '1';
-    });
-
-    if (draggedSlideIds.length === 0) return;
-
-    if (isMultiple && draggedSlideIds.length > 1) {
-      const selectedIndices = draggedSlideIds
-          .map(id => slides.findIndex(s => s.id === id))
-          .filter(idx => idx !== -1)
-          .sort((a, b) => a - b);
-
-      const dropWillBeInsideSelection = selectedIndices.some(() => {
-        return selectedIndices.includes(dropIndex) || selectedIndices.includes(dropIndex - 1);
-      });
-
-      if (dropWillBeInsideSelection) {
-        setDragOverIndex(null);
-        setDraggedSlideId(null);
-        setIsDraggingSlide(false);
-        return;
-      }
-
-      const slidesToMove = selectedIndices.map(idx => slides[idx]);
-
-      const removedBeforeDrop = selectedIndices.filter(idx => idx < dropIndex).length;
-      const adjustedDropIndex = Math.max(0, dropIndex - removedBeforeDrop);
-
-      moveMultipleSlides(draggedSlideIds, adjustedDropIndex);
-
-      addConsoleEntry(`Перемещено слайдов: ${slidesToMove.length}`, 'event');
-    } else {
-      const draggedId = draggedSlideIds[0];
-      const draggedIdx = slides.findIndex(s => s.id === draggedId);
-
-      if (draggedIdx !== -1 && draggedIdx !== dropIndex) {
-        let targetPosition;
-
-        if (dropIndex === 0) {
-          targetPosition = 0;
-        } else if (dropIndex >= slides.length) {
-          targetPosition = slides.length - 1;
-        } else if (draggedIdx < dropIndex) {
-          targetPosition = dropIndex - 1;
-        } else {
-          targetPosition = dropIndex;
-        }
-
-        moveSlide(draggedId, targetPosition);
-      }
-    }
-
-    setDragOverIndex(null);
-    setDraggedSlideId(null);
-    setIsDraggingSlide(false);
-  };
-
-  const handleDragEnd = () => {
-    document.querySelectorAll('.dragging-multiple').forEach(el => {
-      el.classList.remove('dragging-multiple');
-    });
-
-    setDragOverIndex(null);
-    setDraggedSlideId(null);
-    setIsDraggingSlide(false);
-  };
+  const [, setIsDragOverIndex] = useState(dragOverIndex);
 
   const handleSlideClick = (index: number, e: React.MouseEvent) => {
     if (e.ctrlKey || e.metaKey) {
@@ -184,11 +86,11 @@ const SlidesPanel: React.FC = () => {
                 )}
                 <div
                     draggable
-                    onDragStart={(e) => handleSlideDragStart(e, slide.id, index)}
+                    onDragStart={(e) => startSlideDrag(e, slide.id, index)}
                     onDragOver={(e) => handleSlideDragOver(e, index)}
                     onDrop={(e) => handleSlideDrop(e, index)}
                     onDragLeave={handleSlideDragLeave}
-                    onDragEnd={handleDragEnd}
+                    onDragEnd={endSlideDrag}
                     style={{
                       opacity: draggedSlideId === slide.id ? 0.7 : 1,
                       backgroundColor: selectedSlides.includes(slide.id)
@@ -228,12 +130,12 @@ const SlidesPanel: React.FC = () => {
               onDragOver={(e) => {
                 e.preventDefault();
                 if (dragOverIndex !== slides.length) {
-                  setDragOverIndex(slides.length);
+                  setIsDragOverIndex(slides.length);
                 }
               }}
               onDragLeave={() => {}}
               onDrop={(e) => handleSlideDrop(e, slides.length)}
-              onDragEnd={handleDragEnd}
+              onDragEnd={endSlideDrag}
               style={{
                 height: '30px',
                 minHeight: '30px',
